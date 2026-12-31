@@ -109,6 +109,7 @@ With `theme="app"`, the grid is dark when the `<html>` element has the class `da
 | `width`      | How wide it starts. Columns grow in proportion when there is room                                                  |
 | `value`      | Where the value comes from, if it is not the field with the same name as `id`                                      |
 | `sortable`   | Whether people can sort by it. On to start with                                                                    |
+| `orderWords` | Other words for the two orders, such as `['Oldest first', 'Newest first']`, when "A to Z" does not suit the column |
 | `keepInView` | Keeps it on the left when the table slides. Use it for the first columns                                           |
 | `total`      | `'sum'` adds the column up in the row at the bottom                                                                |
 | `emptyText`  | What Roomy says when there is no value, such as "No owner"                                                         |
@@ -122,8 +123,13 @@ Every colour is in `src/data-grid/theme.css`, with its light and dark value on o
 ## Check it
 
 ```bash
-npm test
-npm run test:browser
+npm run check
 ```
 
-The first checks the rules, such as the order of values. The second opens the grid in a real browser and checks measurements, sorting, pages, messages, screen widths and accessibility.
+This runs everything below, one after the other. Run it before every commit.
+
+- `npm run typecheck` finds code that does not fit together, and names that are never used.
+- `npm run unused` finds files, exports and packages that nothing uses.
+- `npm test` checks the rules, such as the order of values.
+- `npm run test:browser` opens the grid in a real browser and checks measurements, sorting, pages, messages, screen widths and accessibility.
+- It also checks that every file is formatted the same way. `npm run format` fixes that.

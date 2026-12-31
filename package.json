@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "playwright test",
+    "unused": "knip",
+    "check": "npm run typecheck && prettier --check . && npm run unused && npm test && npm run test:browser",
     "build:one-file": "vite build --mode one-file --outDir dist-one-file",
     "format": "prettier --write ."
   },
@@ -33,11 +35,17 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "knip": "^6.59.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
+  },
+  "knip": {
+    "entry": [
+      "src/data-grid/index.ts"
+    ]
   }
 }
