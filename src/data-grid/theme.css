@@ -138,6 +138,18 @@
   background-color: var(--dg-surface-solid-3);
 }
 
+/* The grey bars breathe slowly while the rows load, unless people asked for less movement. */
+@media (prefers-reduced-motion: no-preference) {
+  .dg-waiting {
+    animation: dg-wait 1.8s ease-in-out infinite;
+  }
+}
+@keyframes dg-wait {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 /* The line at the edge of the columns that stay in view, once the table has slid. */
 .dg-scroll[data-slid] [data-kept-edge]::after {
   content: '';

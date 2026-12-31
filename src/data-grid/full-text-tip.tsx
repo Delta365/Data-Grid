@@ -36,7 +36,7 @@ export function FullTextTip({ within, theme }: { within: RefObject<HTMLElement |
     }
     const point = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
-      const cell = event.target instanceof Element ? event.target.closest('tbody td') : null
+      const cell = event.target instanceof Element ? event.target.closest('tbody td, tfoot td') : null
       if (cell === current) return
       hide()
       current = cell
@@ -73,6 +73,7 @@ export function FullTextTip({ within, theme }: { within: RefObject<HTMLElement |
   return createPortal(
     <div
       aria-hidden
+      dir="auto"
       data-testid="full-text"
       data-theme={theme === 'app' ? undefined : theme}
       style={{ ...place, maxWidth: WIDTH }}

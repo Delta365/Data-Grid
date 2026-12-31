@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Tooltip } from 'radix-ui'
-import { memo } from 'react'
+import { memo, useRef, useState } from 'react'
 import { cn } from './cn'
 import type { PlacedColumn } from './layout'
 import { describeClick, nextOrder } from './sorting'
@@ -24,11 +24,15 @@ function GridHeadingInner<T>({ placed, size, theme, isLast, order, start, onOrde
   const canSort = column.sortable !== false
   const next = nextOrder(column.id, order, start)
   const tip = describeClick(column, next, order, start)
+  const nameRef = useRef<HTMLSpanElement>(null)
+  const [isCut, setIsCut] = useState(false)
   const Arrow = direction === 'desc' ? ArrowDown : ArrowUp
 
   const name = (
     <>
-      <span className="truncate">{column.header}</span>
+      <span ref={nameRef} className="truncate">
+        {column.header}
+      </span>
       {direction && <Arrow aria-hidden className="size-3.5 shrink-0" />}
     </>
   )
@@ -53,7 +57,9 @@ function GridHeadingInner<T>({ placed, size, theme, isLast, order, start, onOrde
       )}
     >
       {canSort ? (
-        <Tooltip.Root>
+        <Tooltip.Root
+          onOpenChange={() => setIsCut((nameRef.current?.scrollWidth ?? 0) > (nameRef.current?.clientWidth ?? 0))}
+        >
           <Tooltip.Trigger asChild>
             <button
               type="button"
@@ -72,8 +78,9 @@ function GridHeadingInner<T>({ placed, size, theme, isLast, order, start, onOrde
               sideOffset={4}
               collisionPadding={8}
               data-theme={theme === 'app' ? undefined : theme}
-              className="dg z-50 rounded-lg bg-dg-action-primary-surface-rest px-2 py-1 text-xs/4 text-dg-action-primary-text-rest"
+              className="dg z-50 max-w-80 rounded-lg bg-dg-action-primary-surface-rest px-2 py-1 text-xs/4 text-dg-action-primary-text-rest"
             >
+              {isCut && <span className="block font-medium break-words">{column.header}</span>}
               {tip}
             </Tooltip.Content>
           </Tooltip.Portal>

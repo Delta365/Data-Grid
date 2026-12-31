@@ -15,7 +15,7 @@ const isWonButNotSigned = (deal: Deal) => deal.stage === 'Won' && !deal.signed
 function closeDetail(deal: Deal): Detail | undefined {
   if (deal.signed) return { text: 'Signed', tone: 'success' }
   if (isWonButNotSigned(deal)) return { text: 'Not signed yet', tone: 'warning' }
-  if (isClosed(deal)) return undefined
+  if (isClosed(deal) || !deal.expectedClose) return undefined
   const days = Math.abs(daysLeft(deal))
   if (days === 0) return { text: 'today' }
   const words = days === 1 ? '1 day' : `${days} days`
@@ -48,6 +48,7 @@ export const dealColumns: GridColumn<Deal>[] = [
     kind: 'text',
     look: 'strong',
     width: 246,
+    emptyText: 'No name',
     keepInView: true,
     roomy: { width: 380, pairs: ['company', 'id'] },
   },

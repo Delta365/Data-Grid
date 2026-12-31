@@ -8,7 +8,7 @@ type SwitchProps<Value extends string> = {
 /** A small row of choices for the controls above the grid. */
 export function Switch<Value extends string>({ name, value, options, onChange }: SwitchProps<Value>) {
   return (
-    <fieldset className="flex items-center gap-0.5 rounded-[10px] bg-dg-action-secondary-surface-rest p-0.5">
+    <fieldset className="flex flex-wrap items-center gap-0.5 rounded-[10px] bg-dg-action-secondary-surface-rest p-0.5">
       <legend className="sr-only">{name}</legend>
       {options.map((option) => (
         <label

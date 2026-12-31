@@ -7,18 +7,37 @@ const heading = (page: Page, name: string) => page.locator('thead').getByRole('b
 const status = (page: Page) => page.getByTestId('visible-rows')
 const area = (page: Page) => page.locator('.dg-scroll')
 
-async function open(page: Page, size?: string) {
+type Choices = { size?: string; longTables?: string; rowsOnPage?: string }
+
+async function open(page: Page, size?: string, more: Omit<Choices, 'size'> = {}) {
   const problems: string[] = []
   page.on('console', (message) => {
     if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text())
   })
   page.on('pageerror', (error) => problems.push(error.message))
-  if (size) await page.addInitScript((name) => localStorage.setItem('data-grid:deals-demo:size', name), size)
+  await page.addInitScript(
+    (saved) => {
+      // Only the first time, so a reload finds what the test itself picked.
+      if (sessionStorage.getItem('ready')) return
+      sessionStorage.setItem('ready', 'yes')
+      for (const [what, value] of saved) if (value) localStorage.setItem(`data-grid:deals-demo:${what}`, value)
+    },
+    [
+      ['size', size],
+      ['long-tables', more.longTables],
+      ['rows-on-page', more.rowsOnPage],
+    ] as const,
+  )
   await page.goto('/')
   await rows(page).first().waitFor()
   await page.evaluate(() => document.fonts.ready)
   return problems
 }
+
+const show = (page: Page, situation: string) => page.getByText(situation, { exact: true }).click()
+const message = (page: Page) => page.getByTestId('message')
+const next = (page: Page) => page.getByRole('button', { name: 'Next page' })
+const previous = (page: Page) => page.getByRole('button', { name: 'Previous page' })
 
 async function chooseSize(page: Page, name: string) {
   await page.getByRole('button', { name: 'Size' }).click()
@@ -200,6 +219,187 @@ test('long text shows in full when people point at it', async ({ page }) => {
   await expect(page.getByTestId('full-text')).toHaveCount(0)
 })
 
+test.describe('pages', () => {
+  const paged = { longTables: 'pages', rowsOnPage: '10' }
+
+  test('people can switch to pages in the Size list, and it is remembered', async ({ page }) => {
+    await open(page, 'standard')
+    await expect(status(page)).toHaveText(/^Rows 1 to /)
+    await chooseSize(page, 'Pages')
+    await expect(status(page)).toHaveText('1 to 25 of 200')
+    await page.reload()
+    await expect(status(page)).toHaveText('1 to 25 of 200')
+    await chooseSize(page, 'One long scroll')
+    await expect(status(page)).toHaveText(/^Rows 1 to /)
+  })
+
+  test('the arrows go forward and back, and stop at both ends', async ({ page }) => {
+    const problems = await open(page, 'standard', { longTables: 'pages', rowsOnPage: '100' })
+    await expect(previous(page)).toHaveAttribute('aria-disabled', 'true')
+    await area(page).evaluate((element) => element.scrollTo({ top: 900 }))
+    await next(page).click()
+    await expect(status(page)).toHaveText('101 to 200 of 200')
+    // A new page starts at its first row.
+    await expect.poll(() => area(page).evaluate((element) => element.scrollTop)).toBe(0)
+    await expect(cells(page, 2).first()).toHaveText('DL-1142')
+    await expect(next(page)).toHaveAttribute('aria-disabled', 'true')
+    await next(page).click({ force: true })
+    await expect(status(page)).toHaveText('101 to 200 of 200')
+    await previous(page).click()
+    await expect(status(page)).toHaveText('1 to 100 of 200')
+    expect(problems).toEqual([])
+  })
+
+  test('the keyboard stays on the arrow at the last page', async ({ page }) => {
+    await open(page, 'standard', { longTables: 'pages', rowsOnPage: '100' })
+    await next(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(status(page)).toHaveText('101 to 200 of 200')
+    await expect(next(page)).toBeFocused()
+  })
+
+  test('another number of rows keeps people where they were', async ({ page }) => {
+    await open(page, 'standard', paged)
+    for (let turn = 0; turn < 3; turn += 1) await next(page).click()
+    await expect(status(page)).toHaveText('31 to 40 of 200')
+    await page.getByRole('button', { name: 'Rows on a page' }).click()
+    await page.getByRole('menuitemradio', { name: '25' }).click()
+    await expect(status(page)).toHaveText('26 to 50 of 200')
+    await expect(page.getByText('DL-1072')).toBeInViewport()
+    await page.reload()
+    await expect(status(page)).toHaveText('1 to 25 of 200')
+  })
+
+  test('sorting goes back to page 1 and sorts every deal, not only one page', async ({ page }) => {
+    await open(page, 'standard', paged)
+    await next(page).click()
+    await heading(page, 'Amount').click()
+    await heading(page, 'Amount').click()
+    await expect(status(page)).toHaveText('1 to 10 of 200')
+    await expect(cells(page, 9).first()).toHaveText('$1,284,000')
+  })
+
+  test('the total and the box in the heading are about every deal', async ({ page }) => {
+    await open(page, 'standard', paged)
+    await expect(page.locator('[data-total=amount]')).toHaveText('$18,736,530.50')
+    await page.getByRole('checkbox', { name: 'Select all deals' }).click()
+    await expect(page.getByText('200 of 200 selected')).toBeVisible()
+    await next(page).click()
+    await expect(page.getByRole('checkbox', { name: 'Select DL-1052' })).toBeChecked()
+  })
+
+  test('the arrows do not move on a short last page', async ({ page }) => {
+    await open(page, 'standard', paged)
+    await show(page, 'Long names')
+    await expect(status(page)).toHaveText('1 to 10 of 12')
+    const before = await next(page).boundingBox()
+    await next(page).click()
+    await expect(status(page)).toHaveText('11 to 12 of 12')
+    expect(await next(page).boundingBox()).toEqual(before)
+  })
+
+  test('a phone always scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await open(page, 'standard', paged)
+    await expect(status(page)).toHaveText(/^Rows 1 to \d+ of 200$/)
+    await expect(next(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Size' }).click()
+    await expect(page.getByRole('menuitemradio', { name: 'Pages' })).toHaveCount(0)
+  })
+})
+
+test.describe('when there are no rows', () => {
+  test('loading shows grey bars in the real columns, and nothing jumps when the deals arrive', async ({ page }) => {
+    const problems = await open(page, 'standard')
+    const places = () =>
+      page.evaluate(() =>
+        ['thead', 'tfoot', '[data-testid=bottom-bar]', 'th[data-column=amount]'].map((part) => {
+          const { x, y, width, height } = document.querySelector(part)!.getBoundingClientRect()
+          return [x, y, width, height]
+        }),
+      )
+    const ready = await places()
+    await show(page, 'Loading')
+    await expect(page.getByTestId('loading')).toBeVisible()
+    await expect(page.locator('section[aria-busy=true]')).toBeVisible()
+    await expect(page.getByTestId('bottom-bar')).toHaveText('Loading deals')
+    expect(await places()).toEqual(ready)
+    expect(problems).toEqual([])
+  })
+
+  test('no deals yet, then the first one', async ({ page }) => {
+    await open(page, 'standard')
+    await show(page, 'No deals')
+    await expect(message(page)).toContainText('No deals yet')
+    await expect(message(page)).toContainText('Add your first deal and it will show up here.')
+    expect((await message(page).boundingBox())?.height).toBe(240)
+    await page.getByRole('button', { name: 'Add deal' }).click()
+    await expect(status(page)).toHaveText('Row 1 of 1')
+    await expect(page.locator('tfoot')).toContainText(/^Total\$84,500$/)
+  })
+
+  test('did not load, then trying again works, also with only a keyboard', async ({ page }) => {
+    const problems = await open(page, 'standard')
+    await show(page, 'Did not load')
+    await expect(message(page)).toContainText('The deals did not load')
+    await page.getByRole('button', { name: 'Try again' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('loading')).toBeVisible()
+    await expect(page.locator('section[data-size]')).toBeFocused()
+    await expect(status(page)).toHaveText(/of 200$/, { timeout: 4000 })
+    // The grid still works after going away and coming back.
+    await page.getByText(/^Multi-site inventory/).hover()
+    await expect(page.getByTestId('full-text')).toBeVisible()
+    expect(problems).toEqual([])
+  })
+
+  test('ticks do not count deals that are gone', async ({ page }) => {
+    await open(page, 'standard')
+    await page.getByRole('checkbox', { name: 'Select DL-1043' }).click()
+    await page.getByRole('checkbox', { name: 'Select DL-1044' }).click()
+    await expect(page.getByText('2 selected')).toBeVisible()
+    await show(page, 'Long names')
+    await expect(page.getByText('1 selected')).toBeVisible()
+  })
+})
+
+test.describe('awkward deals', () => {
+  for (const size of ['compact', 'standard', 'roomy']) {
+    test(`everything stays inside its cell, ${size}`, async ({ page }) => {
+      const problems = await open(page, size)
+      await show(page, 'Long names')
+      await expect(status(page)).toHaveText(/of 12$/)
+      const spilling = await page.evaluate(() =>
+        [...document.querySelectorAll('tbody .dg-row td, tfoot td')].flatMap((cell) => {
+          const edge = cell.getBoundingClientRect()
+          return [...cell.querySelectorAll('span:not(.sr-only):not(.sr-only *)')]
+            .filter((part) => {
+              const box = part.getBoundingClientRect()
+              return box.width > 0 && (box.right > edge.right - 8 || box.left < edge.left + 8)
+            })
+            .map((part) => part.textContent)
+        }),
+      )
+      expect(spilling).toEqual([])
+      expect(problems).toEqual([])
+    })
+  }
+
+  test('a number is never cut in the middle, and shows in full when people point at it', async ({ page }) => {
+    await open(page, 'standard')
+    await show(page, 'Long names')
+    await page.getByText('$1.28B', { exact: true }).hover()
+    await expect(page.getByTestId('full-text')).toHaveText('$1,284,000,000.55')
+  })
+
+  test('Roomy keeps the second line when the first one is empty', async ({ page }) => {
+    await open(page, 'roomy')
+    await show(page, 'Long names')
+    await expect(rows(page).filter({ hasText: 'DL-2005' })).toContainText('No nameOnly a company, DL-2005')
+    await expect(rows(page).filter({ hasText: 'DL-2007' })).toContainText('No contactinfo@brightwell.example')
+  })
+})
+
 test.describe('accessibility', () => {
   for (const size of ['compact', 'standard', 'roomy']) {
     for (const colours of ['light', 'dark'] as const) {
@@ -219,5 +419,18 @@ test.describe('accessibility', () => {
         ).toEqual([])
       })
     }
+  }
+
+  for (const situation of ['Loading', 'No deals', 'Did not load', 'Long names']) {
+    test(`${situation}, with pages`, async ({ page }) => {
+      // Pictures of a moment in between would look too pale, so the bars stand still.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await open(page, 'standard', { longTables: 'pages' })
+      await show(page, situation)
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(
+        violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.html.slice(0, 160)).join(' | ')}`),
+      ).toEqual([])
+    })
   }
 })

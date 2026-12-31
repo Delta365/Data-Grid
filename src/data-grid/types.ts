@@ -4,6 +4,17 @@ export type GridSize = 'compact' | 'standard' | 'roomy'
 
 export type GridTheme = 'app' | 'light' | 'dark'
 
+/** How people move through more rows than fit on the screen. */
+export type LongTables = 'scroll' | 'pages'
+
+/** Whether the rows are there, still on their way, or did not come. */
+export type GridStatus = 'ready' | 'loading' | 'error'
+
+/** The words people read when there are no rows. Anything left out uses the grid's own words. */
+export type GridWords = { title?: string; text?: string }
+
+export type GridButton = { label: string; onClick: () => void }
+
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error'
 
 export type Choice = {

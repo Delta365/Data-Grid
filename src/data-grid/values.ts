@@ -77,6 +77,38 @@ export function formatValue<T>(column: ColumnKind<T>, value: unknown): string {
   }
 }
 
+type NumberKind<T> = Extract<ColumnKind<T>, { kind: 'number' | 'money' | 'change' }>
+
+export function isNumber<T>(column: ColumnKind<T>): column is NumberKind<T> {
+  return column.kind === 'number' || column.kind === 'money' || column.kind === 'change'
+}
+
+function shorten<T>(column: NumberKind<T>, value: number) {
+  const short = { notation: 'compact', maximumFractionDigits: 2 } as const
+  switch (column.kind) {
+    case 'number':
+      return formatNumber(value, { ...column.format, minimumFractionDigits: 0, ...short })
+    case 'money':
+      return formatNumber(value, { style: 'currency', currency: column.currency, minimumFractionDigits: 0, ...short })
+    case 'change':
+      return `${value > 0 ? '+' : ''}${formatNumber(value, { ...short, maximumFractionDigits: 1 })}%`
+  }
+}
+
+/** Roughly how wide a number is on screen, so nothing has to be measured. Dots and commas are narrow. */
+function numberWidth(text: string) {
+  return [...text].reduce((sum, letter) => sum + (letter === '.' || letter === ',' ? 4.2 : letter === '%' ? 12 : 9), 0)
+}
+
+/**
+ * A number cut off in the middle looks like a smaller number. So one that does
+ * not fit is shortened as a whole, such as $1.28B, and the full number is kept.
+ */
+export function fitNumber<T>(column: NumberKind<T>, value: number, room: number): { text: string; full?: string } {
+  const full = formatValue(column, value)
+  return numberWidth(full) <= room ? { text: full } : { text: shorten(column, value), full }
+}
+
 export function isRightAligned(column: ColumnKind<never>) {
   return column.kind === 'number' || column.kind === 'money' || column.kind === 'change' || column.kind === 'progress'
 }

@@ -1,20 +1,18 @@
-import { Check, Rows3 } from 'lucide-react'
+import { Rows3 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import type { GridSize, GridTheme } from './types'
-
-const SIZES: { value: GridSize; name: string; about: string }[] = [
-  { value: 'compact', name: 'Compact', about: 'Most rows on screen' },
-  { value: 'standard', name: 'Standard', about: 'Good for most work' },
-  { value: 'roomy', name: 'Roomy', about: 'Easiest to read' },
-]
+import { cn } from './cn'
+import { MENU, MenuChoice } from './menu'
+import type { GridSize, GridTheme, LongTables } from './types'
 
 type SizeButtonProps = {
   size: GridSize
   theme: GridTheme
   onSizeChange: (size: GridSize) => void
+  /** Left out, people cannot choose between one long scroll and pages. */
+  longTables?: { value: LongTables; onChange: (value: LongTables) => void }
 }
 
-export function SizeButton({ size, theme, onSizeChange }: SizeButtonProps) {
+export function SizeButton({ size, theme, onSizeChange, longTables }: SizeButtonProps) {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
@@ -30,29 +28,35 @@ export function SizeButton({ size, theme, onSizeChange }: SizeButtonProps) {
           sideOffset={8}
           collisionPadding={8}
           data-theme={theme === 'app' ? undefined : theme}
-          className="dg z-50 w-[252px] rounded-[14px] border border-dg-border-neutral-1 bg-dg-surface-menu-1 p-[5px] text-sm/5 text-dg-text-neutral-1 shadow-[0_12px_32px_-8px_rgb(10_10_10/0.16)]"
+          className={cn(MENU, 'w-[252px]')}
         >
           <DropdownMenu.RadioGroup
+            aria-label="Size"
             value={size}
             onValueChange={(value) => onSizeChange(value as GridSize)}
             className="flex flex-col gap-0.5"
           >
-            {SIZES.map((one) => (
-              <DropdownMenu.RadioItem
-                key={one.value}
-                value={one.value}
-                className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 outline-none select-none data-highlighted:bg-dg-action-item-surface-clicked data-[state=checked]:bg-dg-action-item-surface-clicked"
-              >
-                <span className="flex flex-col">
-                  <span className="font-medium">{one.name}</span>
-                  <span className="text-xs/4 text-dg-text-neutral-2">{one.about}</span>
-                </span>
-                <DropdownMenu.ItemIndicator>
-                  <Check aria-hidden className="size-4" />
-                </DropdownMenu.ItemIndicator>
-              </DropdownMenu.RadioItem>
-            ))}
+            <MenuChoice value="compact" name="Compact" about="Most rows on screen" />
+            <MenuChoice value="standard" name="Standard" about="Good for most work" />
+            <MenuChoice value="roomy" name="Roomy" about="Easiest to read" />
           </DropdownMenu.RadioGroup>
+          {longTables && (
+            <>
+              <DropdownMenu.Separator className="my-0.5 h-px bg-dg-border-neutral-1" />
+              <DropdownMenu.Label className="px-2.5 py-1.5 text-xs/4 font-medium text-dg-text-neutral-2">
+                Long tables
+              </DropdownMenu.Label>
+              <DropdownMenu.RadioGroup
+                aria-label="Long tables"
+                value={longTables.value}
+                onValueChange={(value) => longTables.onChange(value as LongTables)}
+                className="mt-0.5 flex flex-col gap-0.5"
+              >
+                <MenuChoice value="scroll" name="One long scroll" />
+                <MenuChoice value="pages" name="Pages" />
+              </DropdownMenu.RadioGroup>
+            </>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

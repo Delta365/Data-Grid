@@ -42,13 +42,21 @@ export function visibleColumns<T>(columns: GridColumn<T>[], size: GridSize) {
     }))
 }
 
+/** The narrowest a column gets, without counting any spare room. */
+export function columnWidth<T>(column: GridColumn<T>, size: GridSize) {
+  return (size === 'roomy' ? column.roomy?.width : undefined) ?? column.width
+}
+
+/** The empty space on both sides of a cell. */
+export const CELL_EDGES = 24
+
 /** Which columns stay on the left when the table slides: all the main ones, only the last of them, or none. */
 export type Keeps = 'all' | 'last' | 'none'
 
 function measureColumns<T>(columns: GridColumn<T>[], size: GridSize, isNarrow: boolean, hasTicks: boolean) {
   const shown = visibleColumns(columns, size)
   const widths = shown.map(({ column }) => {
-    const width = (size === 'roomy' ? column.roomy?.width : undefined) ?? column.width
+    const width = columnWidth(column, size)
     return isNarrow && column.keepInView ? Math.min(width, KEPT_WIDTH_WHEN_NARROW) : width
   })
   const firstLoose = shown.findIndex(({ column }) => !column.keepInView)

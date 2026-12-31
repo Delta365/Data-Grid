@@ -1,8 +1,9 @@
 import { memo } from 'react'
 import { cn } from './cn'
-import type { GridLayout } from './layout'
+import { Numeral } from './grid-cell'
+import { CELL_EDGES, columnWidth, type GridLayout } from './layout'
 import type { GridSize } from './types'
-import { formatValue, isRightAligned, readValue } from './values'
+import { isRightAligned, readValue } from './values'
 
 type GridTotalProps<T> = {
   rows: T[]
@@ -34,6 +35,8 @@ function GridTotalInner<T>({ rows, layout, size, label }: GridTotalProps<T>) {
       empty = 1
       continue
     }
+    const before = empty ? columns[index - 1]?.column : undefined
+    const room = columnWidth(column, size) + (before ? columnWidth(before, size) : 0) - CELL_EDGES
     const sum = rows.reduce((sumSoFar, row) => sumSoFar + Number(readValue(column, row) ?? 0), 0)
     rest.push(
       <td
@@ -42,7 +45,7 @@ function GridTotalInner<T>({ rows, layout, size, label }: GridTotalProps<T>) {
         data-total={column.id}
         className={cn(cell, isRightAligned(column) && 'text-right')}
       >
-        {formatValue(column, Math.round(sum * 100) / 100)}
+        <Numeral column={column} value={Math.round(sum * 100) / 100} room={room} />
       </td>,
     )
     empty = 0
