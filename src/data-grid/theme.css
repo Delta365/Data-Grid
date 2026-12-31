@@ -1,0 +1,150 @@
+/*
+  Every colour in the grid, with the same names as in Figma.
+  "Text/Neutral/1" in Figma is "--dg-text-neutral-1" here.
+  The first value is for light, the second is for dark.
+  Change a colour here and it changes everywhere.
+*/
+.dg {
+  --dg-surface-backdrop-1: light-dark(#f0f0f0, #0a0a0a);
+  --dg-surface-solid-2: light-dark(#f0f0f0, #1f1f1f);
+  --dg-surface-solid-3: light-dark(#fdfdfd, #141414);
+  --dg-surface-menu-1: light-dark(#fdfdfd, #1f1f1f);
+  --dg-surface-glass-3: light-dark(rgb(10 10 10 / 0.04), rgb(250 250 250 / 0.07));
+
+  --dg-text-neutral-1: light-dark(#0a0a0a, #fafafa);
+  --dg-text-neutral-2: light-dark(#525252, #a1a1a1);
+  --dg-border-neutral-1: light-dark(rgb(10 10 10 / 0.14), rgb(250 250 250 / 0.12));
+  --dg-border-focus-1: light-dark(#737373, #a1a1a1);
+
+  --dg-action-primary-surface-rest: light-dark(#141414, #e5e5e5);
+  --dg-action-primary-text-rest: light-dark(#fdfdfd, #141414);
+  --dg-action-secondary-surface-rest: light-dark(rgb(10 10 10 / 0.1), #292929);
+  --dg-action-secondary-surface-clicked: light-dark(rgb(10 10 10 / 0.2), #525252);
+  --dg-action-secondary-text-rest: light-dark(#141414, #fafafa);
+  --dg-action-secondary-text-inactive: light-dark(rgb(10 10 10 / 0.4), rgb(250 250 250 / 0.4));
+  --dg-action-item-surface-hover: light-dark(rgb(10 10 10 / 0.02), rgb(250 250 250 / 0.05));
+  --dg-action-item-surface-clicked: light-dark(rgb(10 10 10 / 0.05), rgb(250 250 250 / 0.09));
+  --dg-action-item-surface-selected: light-dark(rgb(10 10 10 / 0.03), rgb(250 250 250 / 0.12));
+  --dg-action-field-border-rest: light-dark(#d4d4d4, #404040);
+  --dg-action-field-border-hover: light-dark(#a1a1a1, #525252);
+  --dg-action-destructive-text-rest: light-dark(#aa2c2a, #ff7470);
+
+  --dg-status-success-surface-1: light-dark(#ebf5ee, #022715);
+  --dg-status-success-text-1: light-dark(#00542f, #88d4a7);
+  --dg-status-success-icon-1: light-dark(#018b4f, #55c284);
+  --dg-status-success-dot-1: #25aa66;
+  --dg-status-warning-surface-1: light-dark(#f9f2e0, #311c00);
+  --dg-status-warning-text-1: light-dark(#684000, #f4c55d);
+  --dg-status-warning-icon-1: light-dark(#bd7b01, #efb134);
+  --dg-status-warning-dot-1: #e29c1d;
+  --dg-status-info-surface-1: light-dark(#ebf3fd, #10203f);
+  --dg-status-info-text-1: light-dark(#1c468d, #8cc3ff);
+  --dg-status-info-dot-1: #3285ec;
+  --dg-status-error-surface-1: light-dark(#ffefee, #3e1210);
+  --dg-status-error-text-1: light-dark(#882322, #ff7470);
+  --dg-status-error-dot-1: #e94f4d;
+  --dg-status-neutral-dot-1: light-dark(#a1a1a1, #737373);
+
+  --dg-data-fill-1: light-dark(#404040, #d4d4d4);
+  --dg-data-track-1: light-dark(rgb(10 10 10 / 0.12), rgb(250 250 250 / 0.18));
+  --dg-avatar-surface-1: light-dark(rgb(10 10 10 / 0.1), rgb(250 250 250 / 0.16));
+  --dg-tag-surface-1: light-dark(rgb(10 10 10 / 0.07), rgb(250 250 250 / 0.12));
+  --dg-tag-border-1: light-dark(rgb(10 10 10 / 0.18), rgb(250 250 250 / 0.24));
+}
+
+/* Light or dark: the same as the app, unless the grid is told otherwise. */
+.dg {
+  color-scheme: light;
+}
+.dark .dg,
+.dg.dark,
+.dg[data-theme='dark'] {
+  color-scheme: dark;
+}
+.dg[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Makes the colours available as Tailwind classes, such as text-dg-text-neutral-1. */
+@theme inline {
+  --color-dg-surface-backdrop-1: var(--dg-surface-backdrop-1);
+  --color-dg-surface-solid-2: var(--dg-surface-solid-2);
+  --color-dg-surface-solid-3: var(--dg-surface-solid-3);
+  --color-dg-surface-menu-1: var(--dg-surface-menu-1);
+  --color-dg-surface-glass-3: var(--dg-surface-glass-3);
+  --color-dg-text-neutral-1: var(--dg-text-neutral-1);
+  --color-dg-text-neutral-2: var(--dg-text-neutral-2);
+  --color-dg-border-neutral-1: var(--dg-border-neutral-1);
+  --color-dg-border-focus-1: var(--dg-border-focus-1);
+  --color-dg-action-primary-surface-rest: var(--dg-action-primary-surface-rest);
+  --color-dg-action-primary-text-rest: var(--dg-action-primary-text-rest);
+  --color-dg-action-secondary-surface-rest: var(--dg-action-secondary-surface-rest);
+  --color-dg-action-secondary-surface-clicked: var(--dg-action-secondary-surface-clicked);
+  --color-dg-action-secondary-text-rest: var(--dg-action-secondary-text-rest);
+  --color-dg-action-secondary-text-inactive: var(--dg-action-secondary-text-inactive);
+  --color-dg-action-item-surface-hover: var(--dg-action-item-surface-hover);
+  --color-dg-action-item-surface-clicked: var(--dg-action-item-surface-clicked);
+  --color-dg-action-item-surface-selected: var(--dg-action-item-surface-selected);
+  --color-dg-action-field-border-rest: var(--dg-action-field-border-rest);
+  --color-dg-action-field-border-hover: var(--dg-action-field-border-hover);
+  --color-dg-action-destructive-text-rest: var(--dg-action-destructive-text-rest);
+  --color-dg-status-success-surface-1: var(--dg-status-success-surface-1);
+  --color-dg-status-success-text-1: var(--dg-status-success-text-1);
+  --color-dg-status-success-icon-1: var(--dg-status-success-icon-1);
+  --color-dg-status-success-dot-1: var(--dg-status-success-dot-1);
+  --color-dg-status-warning-surface-1: var(--dg-status-warning-surface-1);
+  --color-dg-status-warning-text-1: var(--dg-status-warning-text-1);
+  --color-dg-status-warning-icon-1: var(--dg-status-warning-icon-1);
+  --color-dg-status-warning-dot-1: var(--dg-status-warning-dot-1);
+  --color-dg-status-info-surface-1: var(--dg-status-info-surface-1);
+  --color-dg-status-info-text-1: var(--dg-status-info-text-1);
+  --color-dg-status-info-dot-1: var(--dg-status-info-dot-1);
+  --color-dg-status-error-surface-1: var(--dg-status-error-surface-1);
+  --color-dg-status-error-text-1: var(--dg-status-error-text-1);
+  --color-dg-status-error-dot-1: var(--dg-status-error-dot-1);
+  --color-dg-status-neutral-dot-1: var(--dg-status-neutral-dot-1);
+  --color-dg-data-fill-1: var(--dg-data-fill-1);
+  --color-dg-data-track-1: var(--dg-data-track-1);
+  --color-dg-avatar-surface-1: var(--dg-avatar-surface-1);
+  --color-dg-tag-surface-1: var(--dg-tag-surface-1);
+  --color-dg-tag-border-1: var(--dg-tag-border-1);
+}
+
+/* The slim slider, for browsers that let us style it. */
+.dg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dg-status-neutral-dot-1) transparent;
+}
+
+/*
+  Rows get a soft tint when pointed at or ticked. Cells that stay in view need a
+  solid colour under that tint, or the cells that slide past would show through.
+*/
+.dg-row {
+  --dg-tint: transparent;
+}
+@media (hover: hover) {
+  .dg-row:hover {
+    --dg-tint: var(--dg-action-item-surface-hover);
+  }
+}
+.dg-row[data-ticked] {
+  --dg-tint: var(--dg-action-item-surface-selected);
+}
+.dg-row > td {
+  background-image: linear-gradient(var(--dg-tint), var(--dg-tint));
+}
+.dg-row > td[data-kept] {
+  background-color: var(--dg-surface-solid-3);
+}
+
+/* The line at the edge of the columns that stay in view, once the table has slid. */
+.dg-scroll[data-slid] [data-kept-edge]::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 1px;
+  background: var(--dg-border-focus-1);
+  box-shadow: 3px 0 6px rgb(10 10 10 / 0.28);
+}

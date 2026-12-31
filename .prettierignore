@@ -1,0 +1,5 @@
+dist
+dist-one-file
+node_modules
+package-lock.json
+src/demo/deals.json
