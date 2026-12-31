@@ -2,6 +2,7 @@ import { Rows3 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { cn } from './cn'
 import { MENU, MenuChoice } from './menu'
+import { fixedTheme } from './theme'
 import type { GridSize, GridTheme, LongTables } from './types'
 
 type SizeButtonProps = {
@@ -27,7 +28,7 @@ export function SizeButton({ size, theme, onSizeChange, longTables }: SizeButton
           align="end"
           sideOffset={8}
           collisionPadding={8}
-          data-theme={theme === 'app' ? undefined : theme}
+          data-theme={fixedTheme(theme)}
           className={cn(MENU, 'w-[252px]')}
         >
           <DropdownMenu.RadioGroup

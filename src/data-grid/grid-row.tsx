@@ -78,7 +78,7 @@ function GridRowInner<T extends object>({
             cell,
             'overflow-hidden',
             hasDigits(column) && 'tabular-nums',
-            isRightAligned(column) && !(size === 'roomy' && column.kind === 'progress') ? 'text-right' : 'text-left',
+            isRightAligned(column, size) ? 'text-right' : 'text-left',
             keptAt !== undefined && 'sticky z-1 overflow-visible',
           )}
         >

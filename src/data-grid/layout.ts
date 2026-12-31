@@ -28,7 +28,7 @@ export type GridLayout<T> = {
 }
 
 /** The columns that show in this size. Roomy folds some of them under others. */
-export function visibleColumns<T>(columns: GridColumn<T>[], size: GridSize) {
+function visibleColumns<T>(columns: GridColumn<T>[], size: GridSize) {
   const shown = columns.filter((column) => !column.hidden)
   if (size !== 'roomy') return shown.map((column) => ({ column, paired: [] as GridColumn<T>[] }))
   const folded = new Set(shown.flatMap((column) => column.roomy?.pairs ?? []))

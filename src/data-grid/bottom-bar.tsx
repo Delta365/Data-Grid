@@ -3,7 +3,9 @@ import { DropdownMenu } from 'radix-ui'
 import { cn } from './cn'
 import { MENU, MenuChoice } from './menu'
 import { describeRange, type Pages } from './pages'
+import { fixedTheme } from './theme'
 import type { GridSize, GridTheme } from './types'
+import { writeCount } from './values'
 
 type PageControls = Pages & {
   rowsOnPage: number
@@ -37,7 +39,7 @@ export function BottomBar({
   hasLineAbove,
 }: BottomBarProps) {
   const isCompact = size === 'compact'
-  const ticked = tickedCount.toLocaleString('en-US')
+  const ticked = writeCount(tickedCount)
   return (
     <div
       data-testid="bottom-bar"
@@ -56,7 +58,7 @@ export function BottomBar({
             <RowsOnPage theme={theme} pages={pages} />
             {tickedCount > 0 && (
               <span className="truncate">
-                {ticked} of {count.toLocaleString('en-US')} selected
+                {ticked} of {writeCount(count)} selected
               </span>
             )}
           </div>
@@ -108,7 +110,7 @@ function RowsOnPage({ theme, pages }: { theme: GridTheme; pages: PageControls })
             align="start"
             sideOffset={4}
             collisionPadding={8}
-            data-theme={theme === 'app' ? undefined : theme}
+            data-theme={fixedTheme(theme)}
             className={cn(MENU, 'w-[120px]')}
           >
             <DropdownMenu.RadioGroup

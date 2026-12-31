@@ -4,6 +4,7 @@ import { memo, useRef, useState } from 'react'
 import { cn } from './cn'
 import type { PlacedColumn } from './layout'
 import { describeClick, nextOrder } from './sorting'
+import { fixedTheme } from './theme'
 import type { GridSize, GridTheme, StartingOrder } from './types'
 import { isRightAligned } from './values'
 
@@ -20,7 +21,7 @@ type GridHeadingProps<T> = {
 function GridHeadingInner<T>({ placed, size, theme, isLast, order, start, onOrderChange }: GridHeadingProps<T>) {
   const { column, keptAt, isKeptEdge } = placed
   const direction = order?.column === column.id ? order.direction : undefined
-  const isRight = isRightAligned(column) && !(size === 'roomy' && column.kind === 'progress')
+  const isRight = isRightAligned(column, size)
   const canSort = column.sortable !== false
   const next = nextOrder(column.id, order, start)
   const tip = describeClick(column, next, order, start)
@@ -77,7 +78,7 @@ function GridHeadingInner<T>({ placed, size, theme, isLast, order, start, onOrde
               side="top"
               sideOffset={4}
               collisionPadding={8}
-              data-theme={theme === 'app' ? undefined : theme}
+              data-theme={fixedTheme(theme)}
               className="dg z-50 max-w-80 rounded-lg bg-dg-action-primary-surface-rest px-2 py-1 text-xs/4 text-dg-action-primary-text-rest"
             >
               {isCut && <span className="block font-medium break-words">{column.header}</span>}

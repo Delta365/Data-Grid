@@ -1,4 +1,4 @@
-import type { ColumnKind, GridColumn } from './types'
+import type { ColumnKind, GridColumn, GridSize } from './types'
 
 /** The value of a cell. Anything empty becomes undefined, so there is one kind of empty. */
 export function readValue<T>(column: GridColumn<T>, row: T): unknown {
@@ -7,6 +7,9 @@ export function readValue<T>(column: GridColumn<T>, row: T): unknown {
   if (typeof value === 'number' && Number.isNaN(value)) return undefined
   return value
 }
+
+/** A number of rows, such as 10,000. */
+export const writeCount = (count: number) => count.toLocaleString('en-US')
 
 const MINUS = '\u2212'
 const withMinus = (text: string) => text.replace('-', MINUS)
@@ -109,13 +112,14 @@ export function fitNumber<T>(column: NumberKind<T>, value: number, room: number)
   return numberWidth(full) <= room ? { text: full } : { text: shorten(column, value), full }
 }
 
-export function isRightAligned(column: ColumnKind<never>) {
-  return column.kind === 'number' || column.kind === 'money' || column.kind === 'change' || column.kind === 'progress'
+/** Numbers sit on the right. In Roomy, progress is a wide bar that starts on the left. */
+export function isRightAligned<T>(column: ColumnKind<T>, size: GridSize) {
+  return isNumber(column) || (column.kind === 'progress' && size !== 'roomy')
 }
 
 /** Numbers and dates get digits of equal width, so they line up under each other. Text does not: it would stretch the hyphens. */
-export function hasDigits(column: ColumnKind<never>) {
-  return isRightAligned(column) || column.kind === 'date'
+export function hasDigits<T>(column: ColumnKind<T>) {
+  return isNumber(column) || column.kind === 'progress' || column.kind === 'date'
 }
 
 /**

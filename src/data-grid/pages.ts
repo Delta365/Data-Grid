@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { writeCount } from './values'
 
 export type Pages = {
   /** The page people are on, counted from 0. */
@@ -32,9 +33,7 @@ export function rowChoices(choices: number[], start: number) {
   return [...new Set([...choices, start])].filter((choice) => choice >= 1).sort((a, b) => a - b)
 }
 
-const written = (value: number) => value.toLocaleString('en-US')
-
 /** "1 to 25 of 200", or "1 of 1" when there is only one. */
 export function describeRange(first: number, last: number, count: number) {
-  return `${written(first)}${last > first ? ` to ${written(last)}` : ''} of ${written(count)}`
+  return `${writeCount(first)}${last > first ? ` to ${writeCount(last)}` : ''} of ${writeCount(count)}`
 }

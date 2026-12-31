@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { fixedTheme } from './theme'
 import type { GridTheme } from './types'
 
 const WAIT = 350
@@ -75,7 +76,7 @@ export function FullTextTip({ within, theme }: { within: RefObject<HTMLElement |
       aria-hidden
       dir="auto"
       data-testid="full-text"
-      data-theme={theme === 'app' ? undefined : theme}
+      data-theme={fixedTheme(theme)}
       style={{ ...place, maxWidth: WIDTH }}
       className="dg pointer-events-none fixed z-50 rounded-[10px] bg-dg-action-primary-surface-rest px-3 py-2 text-xs/4 break-words text-dg-action-primary-text-rest"
     >

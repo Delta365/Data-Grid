@@ -1,20 +1,21 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Inbox, TriangleAlert, X } from 'lucide-react'
+import { Inbox, TriangleAlert } from 'lucide-react'
 import { Tooltip } from 'radix-ui'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BottomBar } from './bottom-bar'
 import { cn } from './cn'
 import { FullTextTip } from './full-text-tip'
-import { GridHeading } from './grid-heading'
 import { GridMessage } from './grid-message'
-import { GridRow } from './grid-row'
+import { GridRows } from './grid-rows'
+import { GridToolbar } from './grid-toolbar'
 import { GridTotal } from './grid-total'
+import { HeadingRow } from './heading-row'
 import { chooseKeeps, NARROW, placeColumns, ROW_HEIGHT } from './layout'
 import { LoadingRows } from './loading-rows'
 import { rowChoices, usePages } from './pages'
 import { SizeButton } from './size-button'
 import { describeDirection, isSameOrder } from './sorting'
-import { TickBox } from './tick-box'
+import { fixedTheme } from './theme'
 import type {
   GridButton,
   GridColumn,
@@ -29,6 +30,8 @@ import { useGridTable } from './use-grid-table'
 import { useGridWidth } from './use-grid-width'
 import { useRemembered } from './use-remembered'
 import { useVisibleRows } from './use-visible-rows'
+import { writeCount } from './values'
+import { messageWords } from './words'
 
 export type DataGridProps<T extends object> = {
   /** The name above the table, such as "Deals". */
@@ -194,40 +197,26 @@ export function DataGrid<T extends object>({
   /** For a button that goes away when it is used, so the keyboard stays with the grid. */
   const keepFocus = () => sectionRef.current?.focus({ preventScroll: true })
 
-  const drawn = virtualizer.getVirtualItems()
-  const above = drawn[0]?.start ?? 0
-  const below = virtualizer.getTotalSize() - (drawn[drawn.length - 1]?.end ?? 0)
-  const columnCount = layout.columns.length + (layout.tick ? 1 : 0)
-
   const hasRows = sortedRows.length > 0
   const isWaiting = !hasRows && status === 'loading'
-  const message = hasRows || isWaiting ? undefined : status === 'error' ? 'error' : 'empty'
-  const words = {
-    empty: { title: `No ${rowsAreCalled} yet`, text: `New ${rowsAreCalled} will show up here.`, ...messages?.empty },
-    error: {
-      title: `The ${rowsAreCalled} did not load`,
-      text: `Check your connection, then ${onTryAgain ? 'try again' : 'reload the page'}.`,
-      ...messages?.error,
-    },
-  }
+  const messageKind = hasRows || isWaiting ? undefined : status === 'error' ? 'error' : 'empty'
+  const message =
+    messageKind && messageWords(messageKind, { rowsAreCalled, canTryAgain: onTryAgain !== undefined, own: messages })
 
   // The label needs a cell of its own, so a total in the very first column is not shown.
   const hasTotal = layout.columns.findIndex(({ column }) => column.total) > 0
 
   const orderColumn = columns.find((column) => column.id === order?.column)
-  const orderWords = order && orderColumn ? describeDirection(orderColumn, order.direction) : ''
-  const showsLabel = hasRows && showSortLabel && orderColumn && !isSameOrder(order, start)
+  const sortedBy = order && orderColumn && `${orderColumn.header}, ${describeDirection(orderColumn, order.direction)}`
+  const showsSortLabel = hasRows && showSortLabel && !isSameOrder(order, start)
 
-  const spoken = isWaiting
-    ? `Loading ${rowsAreCalled}`
-    : message
-      ? `${words[message].title}. ${words[message].text}`
-      : [
-          orderColumn && `Sorted by ${orderColumn.header}, ${orderWords}`,
-          isPaged && `Page ${pages.page + 1} of ${pages.pageCount}`,
-        ]
-          .filter(Boolean)
-          .join('. ')
+  /** What a screen reader says when something changes. */
+  const describeTable = () => {
+    if (isWaiting) return `Loading ${rowsAreCalled}`
+    if (message) return `${message.title}. ${message.text}`
+    const parts = [sortedBy && `Sorted by ${sortedBy}`, isPaged && `Page ${pages.page + 1} of ${pages.pageCount}`]
+    return parts.filter(Boolean).join('. ')
+  }
 
   return (
     <Tooltip.Provider delayDuration={500}>
@@ -237,39 +226,23 @@ export function DataGrid<T extends object>({
         aria-labelledby={titleId}
         aria-busy={status === 'loading'}
         data-size={size}
-        data-theme={theme === 'app' ? undefined : theme}
+        data-theme={fixedTheme(theme)}
         style={{ ...FRAME[size], maxHeight } as CSSProperties}
         className={cn(
           'dg @container relative flex min-h-0 flex-col overflow-hidden rounded-3xl border border-dg-border-neutral-1 bg-dg-surface-solid-3 text-sm/5 text-dg-text-neutral-1 outline-none',
           className,
         )}
       >
-        <div className="flex h-(--dg-toolbar) shrink-0 items-center justify-between gap-3 border-b border-dg-border-neutral-1 px-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <h2 id={titleId} className="min-w-0 truncate text-base/6 font-semibold">
-              {name}
-            </h2>
-            {(hasRows || status === 'ready') && (
-              <span className="text-dg-text-neutral-2 tabular-nums">{rows.length.toLocaleString('en-US')}</span>
-            )}
-            {showsLabel && (
-              <button
-                type="button"
-                onClick={() => {
-                  changeOrder(start)
-                  keepFocus()
-                }}
-                aria-label={`Sorted by ${orderColumn.header}, ${orderWords}. Go back to the starting order`}
-                className="flex h-8 min-w-0 shrink-100 cursor-pointer items-center gap-1.5 rounded-lg bg-dg-action-secondary-surface-rest px-2.5 text-dg-action-secondary-text-rest outline-dg-border-focus-1 focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <span className="truncate">
-                  <span className="@max-[640px]:hidden">Sorted by </span>
-                  {orderColumn.header}, {orderWords}
-                </span>
-                <X aria-hidden className="size-3.5 shrink-0" />
-              </button>
-            )}
-          </div>
+        <GridToolbar
+          titleId={titleId}
+          name={name}
+          count={hasRows || status === 'ready' ? rows.length : undefined}
+          sortedBy={showsSortLabel ? sortedBy : undefined}
+          onClearSort={() => {
+            changeOrder(start)
+            keepFocus()
+          }}
+        >
           {showSizeButton && (
             <SizeButton
               size={size}
@@ -291,7 +264,7 @@ export function DataGrid<T extends object>({
               }
             />
           )}
-        </div>
+        </GridToolbar>
 
         <div
           ref={scrollRef}
@@ -303,10 +276,10 @@ export function DataGrid<T extends object>({
             message && 'flex flex-col justify-center',
           )}
         >
-          {message === 'error' && (
+          {message && messageKind === 'error' && (
             <GridMessage
               icon={TriangleAlert}
-              {...words.error}
+              {...message}
               button={
                 onTryAgain && {
                   label: 'Try again',
@@ -318,7 +291,9 @@ export function DataGrid<T extends object>({
               }
             />
           )}
-          {message === 'empty' && <GridMessage icon={Inbox} {...words.empty} button={emptyButton} isMainButton />}
+          {message && messageKind === 'empty' && (
+            <GridMessage icon={Inbox} {...message} button={emptyButton} isMainButton />
+          )}
           {!message && (
             <table
               aria-labelledby={titleId}
@@ -326,44 +301,24 @@ export function DataGrid<T extends object>({
               style={{ minWidth: layout.minWidth }}
               className="w-full table-fixed border-separate border-spacing-0"
             >
-              <thead className="sticky top-0 z-3">
-                <tr aria-rowindex={1}>
-                  {layout.tick && (
-                    <th
-                      scope="col"
-                      style={{ width: layout.tick.width, left: layout.tick.keptAt }}
-                      className={cn(
-                        'relative h-(--dg-heading) border-b border-dg-border-neutral-1 p-0',
-                        size === 'compact' ? 'border-r bg-dg-surface-solid-2' : 'bg-dg-surface-solid-3',
-                        layout.tick.keptAt !== undefined && 'sticky z-10',
-                      )}
-                    >
-                      {hasRows ? (
-                        <TickBox
-                          label={`Select all ${rowsAreCalled}`}
-                          checked={allTicked}
-                          mixed={tickedCount > 0 && !allTicked}
-                          onChange={table.getToggleAllRowsSelectedHandler()}
-                        />
-                      ) : (
-                        <span className="sr-only">Select</span>
-                      )}
-                    </th>
-                  )}
-                  {layout.columns.map((placed, index) => (
-                    <GridHeading
-                      key={placed.column.id}
-                      placed={placed}
-                      size={size}
-                      theme={theme}
-                      isLast={index === layout.columns.length - 1}
-                      order={order}
-                      start={start}
-                      onOrderChange={changeOrder}
-                    />
-                  ))}
-                </tr>
-              </thead>
+              <HeadingRow
+                layout={layout}
+                size={size}
+                theme={theme}
+                order={order}
+                start={start}
+                onOrderChange={changeOrder}
+                tickAll={
+                  hasRows
+                    ? {
+                        label: `Select all ${rowsAreCalled}`,
+                        checked: allTicked,
+                        mixed: tickedCount > 0 && !allTicked,
+                        onChange: table.getToggleAllRowsSelectedHandler(),
+                      }
+                    : undefined
+                }
+              />
               {isWaiting && (
                 <LoadingRows
                   layout={layout}
@@ -373,38 +328,21 @@ export function DataGrid<T extends object>({
                 />
               )}
               {hasRows && (
-                <tbody>
-                  {above > 0 && <Gap height={above} columns={columnCount} />}
-                  {drawn.map(({ index }) => {
-                    const row = pageRows[index]
-                    if (!row) return null
-                    return (
-                      <GridRow
-                        key={row.id}
-                        row={row}
-                        index={index}
-                        rowNumber={pages.start + index + 1}
-                        isTicked={ticked[row.id] === true}
-                        isLast={index === pageRows.length - 1}
-                        size={size}
-                        layout={layout}
-                        tickLabel={`Select ${row.id}`}
-                        // Only Roomy rows differ in height, so only those are measured.
-                        measure={size === 'roomy' ? virtualizer.measureElement : undefined}
-                      />
-                    )
-                  })}
-                  {below > 0 && <Gap height={below} columns={columnCount} />}
-                </tbody>
+                <GridRows
+                  rows={pageRows}
+                  virtualizer={virtualizer}
+                  rowsBefore={pages.start}
+                  ticked={ticked}
+                  size={size}
+                  layout={layout}
+                />
               )}
               {hasRows && hasTotal && (
                 <GridTotal
                   rows={rows}
                   layout={layout}
                   size={size}
-                  label={
-                    rows.length === 1 ? 'Total' : `Total of ${rows.length.toLocaleString('en-US')} ${rowsAreCalled}`
-                  }
+                  label={rows.length === 1 ? 'Total' : `Total of ${writeCount(rows.length)} ${rowsAreCalled}`}
                 />
               )}
             </table>
@@ -443,18 +381,9 @@ export function DataGrid<T extends object>({
           />
         )}
         <p aria-live="polite" className="sr-only">
-          {spoken}
+          {describeTable()}
         </p>
       </section>
     </Tooltip.Provider>
-  )
-}
-
-/** Stands in for the rows that are out of view, so the slider has the right length. */
-function Gap({ height, columns }: { height: number; columns: number }) {
-  return (
-    <tr aria-hidden>
-      <td colSpan={columns} className="p-0" style={{ height }} />
-    </tr>
   )
 }

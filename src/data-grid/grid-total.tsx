@@ -43,7 +43,7 @@ function GridTotalInner<T>({ rows, layout, size, label }: GridTotalProps<T>) {
         key={column.id}
         colSpan={1 + empty}
         data-total={column.id}
-        className={cn(cell, isRightAligned(column) && 'text-right')}
+        className={cn(cell, isRightAligned(column, size) && 'text-right')}
       >
         <Numeral column={column} value={Math.round(sum * 100) / 100} room={room} />
       </td>,

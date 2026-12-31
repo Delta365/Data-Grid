@@ -29,10 +29,7 @@ export function LoadingRows<T>({ layout, size, count, hasTotal }: LoadingRowsPro
             {columns.map(({ column }, index) => (
               <td key={column.id} className={cellLook(size, false)}>
                 <span
-                  className={cn(
-                    'block h-3 rounded-md bg-dg-tag-surface-1',
-                    isRightAligned(column) && !(size === 'roomy' && column.kind === 'progress') && 'ml-auto',
-                  )}
+                  className={cn('block h-3 rounded-md bg-dg-tag-surface-1', isRightAligned(column, size) && 'ml-auto')}
                   style={{ width: LENGTHS[(row * 3 + index * 2) % LENGTHS.length] }}
                 />
               </td>
