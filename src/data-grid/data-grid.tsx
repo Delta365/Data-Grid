@@ -13,6 +13,7 @@ import { HeadingRow } from './heading-row'
 import { chooseKeeps, NARROW, placeColumns, ROW_HEIGHT } from './layout'
 import { LoadingRows } from './loading-rows'
 import { rowChoices, usePages } from './pages'
+import { RefreshMessage } from './refresh-message'
 import { SizeButton } from './size-button'
 import { describeDirection, isSameOrder } from './sorting'
 import { fixedTheme } from './theme'
@@ -28,10 +29,11 @@ import type {
 } from './types'
 import { useGridTable } from './use-grid-table'
 import { useGridWidth } from './use-grid-width'
+import { useRefresh } from './use-refresh'
 import { useRemembered } from './use-remembered'
 import { useVisibleRows } from './use-visible-rows'
 import { writeCount } from './values'
-import { messageWords } from './words'
+import { messageWords, type MessageKind } from './words'
 
 export type DataGridProps<T extends object> = {
   /** The name above the table, such as "Deals". */
@@ -45,12 +47,12 @@ export type DataGridProps<T extends object> = {
   rowId: (row: T) => string
   /** Whether the rows are there, still loading, or did not come. Rows you already have stay on screen. */
   status?: GridStatus
-  /** What the "Try again" button does when the rows did not load. Left out, there is no button. */
+  /** What the "Try again" button does when the rows did not load or refresh. Left out, there is no button. */
   onTryAgain?: () => void
   /** A button for when there are no rows yet, such as "Add deal". */
   emptyButton?: GridButton
-  /** Your own words for when there are no rows yet, or when they did not load. */
-  messages?: { empty?: GridWords; error?: GridWords }
+  /** Your own words for when there are no rows yet, when they did not load, and when a refresh failed. */
+  messages?: { empty?: GridWords; error?: GridWords; refresh?: GridWords }
   /** The size people see first. */
   startingSize?: GridSize
   /** Lets people switch size from the toolbar. */
@@ -195,13 +197,17 @@ export function DataGrid<T extends object>({
   )
 
   /** For a button that goes away when it is used, so the keyboard stays with the grid. */
-  const keepFocus = () => sectionRef.current?.focus({ preventScroll: true })
+  const keepFocus = useCallback(() => sectionRef.current?.focus({ preventScroll: true }), [])
 
   const hasRows = sortedRows.length > 0
   const isWaiting = !hasRows && status === 'loading'
   const messageKind = hasRows || isWaiting ? undefined : status === 'error' ? 'error' : 'empty'
-  const message =
-    messageKind && messageWords(messageKind, { rowsAreCalled, canTryAgain: onTryAgain !== undefined, own: messages })
+  const wordsFor = (kind: MessageKind) =>
+    messageWords(kind, { rowsAreCalled, canTryAgain: onTryAgain !== undefined, own: messages })
+  const message = messageKind && wordsFor(messageKind)
+
+  const refresh = useRefresh(status)
+  const refreshMessage = hasRows && (refresh === 'failed' || refresh === 'trying') ? wordsFor('refresh') : undefined
 
   // The label needs a cell of its own, so a total in the very first column is not shown.
   const hasTotal = layout.columns.findIndex(({ column }) => column.total) > 0
@@ -216,6 +222,12 @@ export function DataGrid<T extends object>({
     if (message) return `${message.title}. ${message.text}`
     const parts = [sortedBy && `Sorted by ${sortedBy}`, isPaged && `Page ${pages.page + 1} of ${pages.pageCount}`]
     return parts.filter(Boolean).join('. ')
+  }
+  const describeRefresh = () => {
+    if (refreshMessage) {
+      return refresh === 'trying' ? `Loading ${rowsAreCalled}` : `${refreshMessage.title}. ${refreshMessage.text}`
+    }
+    return hasRows && refresh === 'worked' ? `The ${rowsAreCalled} are up to date` : ''
   }
 
   return (
@@ -355,6 +367,16 @@ export function DataGrid<T extends object>({
           <div aria-hidden className="min-h-0 grow-0 shrink-9999" style={{ flexBasis: missingRows * rowHeight }} />
         )}
 
+        {refreshMessage && (
+          <RefreshMessage
+            size={size}
+            {...refreshMessage}
+            isTrying={refresh === 'trying'}
+            onTryAgain={onTryAgain}
+            onFocusLost={keepFocus}
+            hasLineAbove={!hasTotal || missingRows > 0}
+          />
+        )}
         {!message && (
           <BottomBar
             size={size}
@@ -363,7 +385,7 @@ export function DataGrid<T extends object>({
             visible={visible}
             tickedCount={tickedCount}
             loadingText={isWaiting ? `Loading ${rowsAreCalled}` : undefined}
-            hasLineAbove={!hasTotal || missingRows > 0}
+            hasLineAbove={!hasTotal || missingRows > 0 || refreshMessage !== undefined}
             pages={
               isPaged
                 ? {
@@ -382,6 +404,9 @@ export function DataGrid<T extends object>({
         )}
         <p aria-live="polite" className="sr-only">
           {describeTable()}
+        </p>
+        <p aria-live="polite" className="sr-only">
+          {describeRefresh()}
         </p>
       </section>
     </Tooltip.Provider>

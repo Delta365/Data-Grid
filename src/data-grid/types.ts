@@ -10,7 +10,7 @@ export type LongTables = 'scroll' | 'pages'
 /** Whether the rows are there, still on their way, or did not come. */
 export type GridStatus = 'ready' | 'loading' | 'error'
 
-/** The words people read when there are no rows. Anything left out uses the grid's own words. */
+/** The words of a message. Anything left out uses the grid's own words. */
 export type GridWords = { title?: string; text?: string }
 
 export type GridButton = { label: string; onClick: () => void }

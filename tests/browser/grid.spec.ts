@@ -36,6 +36,7 @@ async function open(page: Page, size?: string, more: Omit<Choices, 'size'> = {})
 
 const show = (page: Page, situation: string) => page.getByText(situation, { exact: true }).click()
 const message = (page: Page) => page.getByTestId('message')
+const oldRows = (page: Page) => page.getByTestId('refresh-message')
 const next = (page: Page) => page.getByRole('button', { name: 'Next page' })
 const previous = (page: Page) => page.getByRole('button', { name: 'Previous page' })
 
@@ -363,6 +364,75 @@ test.describe('when there are no rows', () => {
   })
 })
 
+test.describe('when a refresh fails', () => {
+  test('the deals stay where they are, and a message says they may be old', async ({ page }) => {
+    const problems = await open(page, 'standard')
+    const places = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('thead, tbody .dg-row')].slice(0, 8).map((part) => {
+          const { x, y, width, height } = part.getBoundingClientRect()
+          return [x, y, width, height]
+        }),
+      )
+    const before = await places()
+    await show(page, 'Did not refresh')
+    await expect(oldRows(page)).toContainText('The deals did not refresh')
+    await expect(oldRows(page)).toContainText('What you see may be old.')
+    await expect(status(page)).toHaveText(/of 200$/)
+    expect(await places()).toEqual(before)
+    expect(problems).toEqual([])
+  })
+
+  test('trying again shows that it is busy, then the message goes, also with only a keyboard', async ({ page }) => {
+    const problems = await open(page, 'standard')
+    const spoken = page.locator('section[data-size] > p[aria-live]').last()
+    await show(page, 'Did not refresh')
+    await expect(spoken).toHaveText('The deals did not refresh. What you see may be old.')
+    await page.getByRole('button', { name: 'Try again' }).focus()
+    await page.keyboard.press('Enter')
+    const busy = page.getByRole('button', { name: 'Trying…' })
+    await expect(busy).toBeFocused()
+    await expect(busy).toHaveAttribute('aria-disabled', 'true')
+    await expect(spoken).toHaveText('Loading deals')
+    await expect(oldRows(page)).toHaveCount(0, { timeout: 4000 })
+    await expect(page.locator('section[data-size]')).toBeFocused()
+    await expect(spoken).toHaveText('The deals are up to date')
+    expect(problems).toEqual([])
+  })
+
+  for (const [size, height] of [
+    ['compact', 36],
+    ['standard', 48],
+    ['roomy', 48],
+  ] as const) {
+    test(`one line on a wide screen and nothing cut off on a phone, ${size}`, async ({ page }) => {
+      await open(page, size)
+      await show(page, 'Did not refresh')
+      expect((await oldRows(page).boundingBox())?.height).toBe(height)
+      await page.setViewportSize({ width: 320, height: 700 })
+      const spilling = await oldRows(page).evaluate((strip) => {
+        const edge = strip.getBoundingClientRect()
+        return [...strip.querySelectorAll('p, button')]
+          .filter((part) => {
+            const box = part.getBoundingClientRect()
+            return box.right > edge.right - 8 || box.bottom > edge.bottom || part.scrollWidth > part.clientWidth
+          })
+          .map((part) => part.textContent)
+      })
+      expect(spilling).toEqual([])
+      // Nothing moves when people try again.
+      const boxes = () =>
+        oldRows(page).evaluate((strip) =>
+          [strip, strip.querySelector('button')!].map((part) => part.getBoundingClientRect().toJSON()),
+        )
+      const before = await boxes()
+      await page.getByRole('button', { name: 'Try again' }).click()
+      await expect(page.getByRole('button', { name: 'Trying…' })).toBeVisible()
+      expect(await boxes()).toEqual(before)
+    })
+  }
+})
+
 test.describe('awkward deals', () => {
   for (const size of ['compact', 'standard', 'roomy']) {
     test(`everything stays inside its cell, ${size}`, async ({ page }) => {
@@ -421,16 +491,18 @@ test.describe('accessibility', () => {
     }
   }
 
-  for (const situation of ['Loading', 'No deals', 'Did not load', 'Long names']) {
-    test(`${situation}, with pages`, async ({ page }) => {
-      // Pictures of a moment in between would look too pale, so the bars stand still.
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await open(page, 'standard', { longTables: 'pages' })
-      await show(page, situation)
-      const { violations } = await new AxeBuilder({ page }).analyze()
-      expect(
-        violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.html.slice(0, 160)).join(' | ')}`),
-      ).toEqual([])
-    })
+  for (const situation of ['Loading', 'No deals', 'Did not load', 'Did not refresh', 'Long names']) {
+    for (const colours of ['light', 'dark'] as const) {
+      test(`${situation}, with pages, ${colours}`, async ({ page }) => {
+        // Pictures of a moment in between would look too pale, so the bars stand still.
+        await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: colours })
+        await open(page, 'standard', { longTables: 'pages' })
+        await show(page, situation)
+        const { violations } = await new AxeBuilder({ page }).analyze()
+        expect(
+          violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.html.slice(0, 160)).join(' | ')}`),
+        ).toEqual([])
+      })
+    }
   }
 })

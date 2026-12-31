@@ -1,7 +1,7 @@
 import type { GridWords } from './types'
 
-/** What people read when there are no rows: they did not load, or there are none yet. */
-export type MessageKind = 'empty' | 'error'
+/** There are no rows yet, they did not load, or there are older rows and a refresh failed. */
+export type MessageKind = 'empty' | 'error' | 'refresh'
 
 type MessageWordsOptions = {
   rowsAreCalled: string
@@ -16,6 +16,10 @@ export function messageWords(kind: MessageKind, { rowsAreCalled, canTryAgain, ow
     error: {
       title: `The ${rowsAreCalled} did not load`,
       text: `Check your connection, then ${canTryAgain ? 'try again' : 'reload the page'}.`,
+    },
+    refresh: {
+      title: `The ${rowsAreCalled} did not refresh`,
+      text: `What you see may be old.${canTryAgain ? '' : ' Reload the page to try again.'}`,
     },
   }
   return { ...words[kind], ...own?.[kind] }

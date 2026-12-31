@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DataGrid } from '../data-grid'
+import { DataGrid, type GridStatus } from '../data-grid'
 import { dealColumns } from './deal-columns'
 import { deals, hardDeals, makeManyDeals, type Deal } from './deals'
 import { Switch } from './switch'
 import { useColours, type Colours } from './use-colours'
 
 /** What the table has to deal with. "one" is what you get after adding the first deal. */
-type Situation = '200' | '10000' | 'hard' | 'loading' | 'none' | 'error' | 'one'
+type Situation = '200' | '10000' | 'hard' | 'loading' | 'none' | 'error' | 'old' | 'one'
 type Width = 'full' | 'tablet' | 'phone'
 
 const WIDTHS: Record<Width, string> = { full: '100%', tablet: '768px', phone: '390px' }
@@ -17,6 +17,7 @@ const dealId = (deal: Deal) => deal.id
 function dealsFor(situation: Situation): Deal[] {
   switch (situation) {
     case '200':
+    case 'old':
       return deals
     case '10000':
       return makeManyDeals(10000)
@@ -27,6 +28,11 @@ function dealsFor(situation: Situation): Deal[] {
     default:
       return []
   }
+}
+
+function statusFor(situation: Situation): GridStatus {
+  if (situation === 'loading') return 'loading'
+  return situation === 'error' || situation === 'old' ? 'error' : 'ready'
 }
 
 /** The page around the grid, for trying it out. None of this is part of the grid itself. */
@@ -67,6 +73,7 @@ export function App() {
             { value: 'loading', label: 'Loading' },
             { value: 'none', label: 'No deals' },
             { value: 'error', label: 'Did not load' },
+            { value: 'old', label: 'Did not refresh' },
           ]}
         />
         <div className="max-md:hidden">
@@ -99,11 +106,8 @@ export function App() {
           rows={rows}
           columns={dealColumns}
           rowId={dealId}
-          status={situation === 'loading' ? 'loading' : situation === 'error' ? 'error' : 'ready'}
-          onTryAgain={() => {
-            setSituation('loading')
-            setIsTryingAgain(true)
-          }}
+          status={isTryingAgain ? 'loading' : statusFor(situation)}
+          onTryAgain={() => setIsTryingAgain(true)}
           messages={{ empty: { text: 'Add your first deal and it will show up here.' } }}
           emptyButton={{ label: 'Add deal', onClick: () => show('one') }}
           startingOrder={{ column: 'id', direction: 'asc' }}

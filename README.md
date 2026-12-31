@@ -76,16 +76,16 @@ Tell the grid how the rows are doing with `status`, and it shows the right thing
 />
 ```
 
-Rows you already have stay on screen while new ones load.
+Rows you already have stay on screen while new ones load. If that goes wrong, the grid keeps them, says that they may be old, and offers the same "Try again" button. The message stays until a new try works.
 
 ### Options for the grid
 
 | Option                 | What it does                                                                         | To start with              |
 | ---------------------- | ------------------------------------------------------------------------------------ | -------------------------- |
 | `status`               | `'ready'`, `'loading'` or `'error'`                                                  | `'ready'`                  |
-| `onTryAgain`           | What the "Try again" button does when the rows did not load                          | No button                  |
+| `onTryAgain`           | What the "Try again" button does when the rows did not load or refresh               | No button                  |
 | `emptyButton`          | A button for when there are no rows yet                                              | No button                  |
-| `messages`             | Your own words: `{ empty: { title, text }, error: { title, text } }`                 | The grid's own words       |
+| `messages`             | Your own words, each with a `title` and a `text`: `{ empty, error, refresh }`        | The grid's own words       |
 | `startingSize`         | The size people see first                                                            | `'standard'`               |
 | `showSizeButton`       | Lets people switch size                                                              | `true`                     |
 | `longTables`           | `'scroll'` for one long scroll, or `'pages'`. A phone always scrolls                 | `'scroll'`                 |
